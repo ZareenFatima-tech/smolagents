@@ -291,13 +291,25 @@ def _parse_google_format_docstring(
 def _convert_type_hints_to_json_schema(func: Callable, error_on_missing_type_hints: bool = True) -> dict:
     type_hints = get_type_hints(func)
     signature = inspect.signature(func)
+    # Variadic parameters (*args/**kwargs) cannot be supplied by a model, so
+    # they are not part of the tool schema: no property, no required entry,
+    # and no type-hint or docstring description is demanded for them.
+    variadic = {
+        param_name
+        for param_name, param in signature.parameters.items()
+        if param.kind in (inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD)
+    }
 
     properties = {}
     for param_name, param_type in type_hints.items():
+        if param_name in variadic:
+            continue
         properties[param_name] = _parse_type_hint(param_type)
 
     required = []
     for param_name, param in signature.parameters.items():
+        if param_name in variadic:
+            continue
         if param.annotation == inspect.Parameter.empty and error_on_missing_type_hints:
             raise TypeHintParsingException(f"Argument {param.name} is missing a type hint in function {func.__name__}")
         if param_name not in properties:
