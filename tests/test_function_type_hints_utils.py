@@ -512,3 +512,47 @@ class TestGetCode:
     )
     def test_get_imports(self, code: str, expected: list[str]):
         assert sorted(get_imports(code)) == sorted(expected)
+
+
+class TestVariadicParameters:
+    def test_kwargs_not_required_or_in_properties(self):
+        def search(q: str, **options: Any) -> str:
+            """
+            Search.
+
+            Args:
+                q: The query.
+            """
+            return q
+
+        parameters = get_json_schema(search)["function"]["parameters"]
+        assert parameters["required"] == ["q"]
+        assert list(parameters["properties"]) == ["q"]
+
+    def test_args_not_required_or_in_properties(self):
+        def collect(q: str, *items: int) -> str:
+            """
+            Collect.
+
+            Args:
+                q: The query.
+            """
+            return q
+
+        parameters = get_json_schema(collect)["function"]["parameters"]
+        assert parameters["required"] == ["q"]
+        assert list(parameters["properties"]) == ["q"]
+
+    def test_unannotated_variadic_needs_no_type_hint_or_docstring(self):
+        def search(q: str, *args, **kwargs) -> str:
+            """
+            Search.
+
+            Args:
+                q: The query.
+            """
+            return q
+
+        parameters = get_json_schema(search)["function"]["parameters"]
+        assert parameters["required"] == ["q"]
+        assert list(parameters["properties"]) == ["q"]
